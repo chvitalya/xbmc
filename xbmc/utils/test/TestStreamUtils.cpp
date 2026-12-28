@@ -463,3 +463,13 @@ TEST(TestStreamUtils, IsTextSubtitle)
   EXPECT_FALSE(StreamUtils::IsTextSubtitle(AV_CODEC_ID_NONE, STREAM_SOURCE_DEMUX, "hdmv_pgs_subtitle"));
   EXPECT_TRUE(StreamUtils::IsTextSubtitle(AV_CODEC_ID_NONE, STREAM_SOURCE_DEMUX, "subrip"));
 }
+
+TEST(TestStreamUtils, CanPairDualTextSubtitles)
+{
+  EXPECT_TRUE(StreamUtils::CanPairDualTextSubtitles(STREAM_SOURCE_TEXT, AV_CODEC_ID_NONE, {},
+                                                    STREAM_SOURCE_DEMUX, AV_CODEC_ID_SUBRIP, "subrip"));
+  EXPECT_FALSE(StreamUtils::CanPairDualTextSubtitles(STREAM_SOURCE_DEMUX, AV_CODEC_ID_HDMV_PGS_SUBTITLE,
+                                                     "hdmv_pgs_subtitle", STREAM_SOURCE_TEXT, AV_CODEC_ID_NONE, {}));
+  EXPECT_FALSE(StreamUtils::CanPairDualTextSubtitles(STREAM_SOURCE_DEMUX_SUB, AV_CODEC_ID_NONE, "sup",
+                                                     STREAM_SOURCE_DEMUX_SUB, AV_CODEC_ID_NONE, "sup"));
+}

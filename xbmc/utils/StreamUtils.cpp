@@ -454,3 +454,19 @@ bool StreamUtils::IsTextSubtitle(int codecId, int source, const std::string& cod
   }
   return true;
 }
+
+bool StreamUtils::CanPairDualTextSubtitles(int primarySource,
+                                           int primaryCodecId,
+                                           const std::string& primaryCodec,
+                                           int secondarySource,
+                                           int secondaryCodecId,
+                                           const std::string& secondaryCodec)
+{
+  if (!IsTextSubtitle(primaryCodecId, primarySource, primaryCodec) ||
+      !IsTextSubtitle(secondaryCodecId, secondarySource, secondaryCodec))
+    return false;
+  if (STREAM_SOURCE_MASK(primarySource) == STREAM_SOURCE_DEMUX_SUB &&
+      STREAM_SOURCE_MASK(secondarySource) == STREAM_SOURCE_DEMUX_SUB)
+    return false;
+  return true;
+}

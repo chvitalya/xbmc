@@ -7163,12 +7163,8 @@ bool CVideoPlayer::IsDualSubtitleConfigured() const
   if (primary.type != StreamType::SUBTITLE || secondary.type != StreamType::SUBTITLE)
     return false;
 
-  if (STREAM_SOURCE_MASK(primary.source) == STREAM_SOURCE_DEMUX_SUB &&
-      STREAM_SOURCE_MASK(secondary.source) == STREAM_SOURCE_DEMUX_SUB)
-    return false;
-
-  return StreamUtils::IsTextSubtitle(primary.codecId, primary.source, primary.codec) &&
-         StreamUtils::IsTextSubtitle(secondary.codecId, secondary.source, secondary.codec);
+  return StreamUtils::CanPairDualTextSubtitles(primary.source, primary.codecId, primary.codec,
+                                               secondary.source, secondary.codecId, secondary.codec);
 }
 
 bool CVideoPlayer::IsDualSubtitleActive() const
@@ -7211,6 +7207,8 @@ void CVideoPlayer::ReopenSecondarySubtitleStream()
       st.type_index == vs.m_SubtitleStream)
   {
     CloseStream(m_CurrentSubtitle2, false);
+    std::unique_lock lock(m_content.m_section);
+    m_content.m_subtitleIndex2 = -1;
     return;
   }
 
@@ -7223,6 +7221,11 @@ void CVideoPlayer::ReopenSecondarySubtitleStream()
       m_content.m_subtitleIndex2 = vs.m_SubtitleStream2;
       if (STREAM_SOURCE_MASK(st.source) == STREAM_SOURCE_DEMUX)
         ResyncSubtitleDemuxAfterStreamChange();
+    }
+    else
+    {
+      std::unique_lock lock(m_content.m_section);
+      m_content.m_subtitleIndex2 = -1;
     }
   }
 }

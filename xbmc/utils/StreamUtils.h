@@ -163,4 +163,14 @@ public:
    * \param source STREAM_SOURCE_* mask value for the stream source
    */
   static bool IsTextSubtitle(int codecId, int source, const std::string& codecName = {});
+
+  /*!
+   * \brief Whether two subtitle sources can play together in dual text mode.
+   */
+  static bool CanPairDualTextSubtitles(int primarySource,
+                                       int primaryCodecId,
+                                       const std::string& primaryCodec,
+                                       int secondarySource,
+                                       int secondaryCodecId,
+                                       const std::string& secondaryCodec);
 };
