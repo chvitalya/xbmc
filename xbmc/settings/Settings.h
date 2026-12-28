@@ -175,6 +175,8 @@ public:
   static constexpr auto SETTING_SUBTITLES_FONTSIZE = "subtitles.fontsize";
   static constexpr auto SETTING_SUBTITLES_STYLE = "subtitles.style";
   static constexpr auto SETTING_SUBTITLES_COLOR = "subtitles.colorpick";
+  static constexpr auto SETTING_SUBTITLES_DUAL_PRIMARYCOLOR = "subtitles.dual.primarycolor";
+  static constexpr auto SETTING_SUBTITLES_DUAL_SECONDARYCOLOR = "subtitles.dual.secondarycolor";
   static constexpr auto SETTING_SUBTITLES_BORDERSIZE = "subtitles.bordersize";
   static constexpr auto SETTING_SUBTITLES_BORDERCOLOR = "subtitles.bordercolorpick";
   static constexpr auto SETTING_SUBTITLES_OPACITY = "subtitles.opacity";

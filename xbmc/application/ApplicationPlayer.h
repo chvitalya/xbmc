@@ -177,6 +177,11 @@ public:
   void SetMute(bool bOnOff);
   bool SetPlayerState(const std::string& state);
   void SetSubtitle(int iStream);
+  int GetSubtitle2();
+  void SetSubtitle2(int iStream);
+  bool GetSubtitleDual() const;
+  void SetSubtitleDual(bool enabled);
+  bool IsTextSubtitleStream(int index) const;
   void SetSubTitleDelay(float fValue = 0.0f);
   void SetSubtitleVisible(bool bVisible);
 

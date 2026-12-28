@@ -530,15 +530,16 @@ void CRenderer::PrepareOverlays(int idx)
     if (!ovAss.GetLibassHandler())
       continue;
 
-    const SUBTITLES::STYLE::renderOpts rOpts{GetRenderOptions(ovAss, *m_overlayStyle, resolution)};
+    const std::shared_ptr<SUBTITLES::STYLE::style> style{
+        GetSubtitleStyleForLayer(ovAss.GetSubtitleLayer())};
+    const SUBTITLES::STYLE::renderOpts rOpts{GetRenderOptions(ovAss, *style, resolution)};
     e.renderedFrameWidth = rOpts.frameWidth;
     e.renderedFrameHeight = rOpts.frameHeight;
 
     // Pull the libass output for this PTS. Cached on the SElement until
     // ConvertLibass consumes it later in this frame's GUI walk.
     int currentChange = 0;
-    e.renderedImages =
-        ovAss.GetLibassHandler()->RenderImage(e.pts, rOpts, m_overlayStyle, &currentChange);
+    e.renderedImages = ovAss.GetLibassHandler()->RenderImage(e.pts, rOpts, style, &currentChange);
     if (e.renderedImages)
       hasLibassImages = true;
     if (currentChange > 0)
@@ -676,11 +677,41 @@ void CRenderer::LoadSettings()
   ResetSubtitlePosition();
 }
 
+std::shared_ptr<SUBTITLES::STYLE::style> CRenderer::GetSubtitleStyleForLayer(
+    DVDOverlaySubtitleLayer layer) const
+{
+  if (!m_overlayStyle || layer == DVDOverlaySubtitleLayer::DEFAULT)
+    return m_overlayStyle;
+
+  auto style = std::make_shared<SUBTITLES::STYLE::style>(*m_overlayStyle);
+  const auto settings{CServiceBroker::GetSettingsComponent()->GetSubtitlesSettings()};
+  if (layer == DVDOverlaySubtitleLayer::DUAL_PRIMARY)
+  {
+    style->fontColor = settings->GetDualPrimaryColor();
+    style->alignment = SUBTITLES::STYLE::FontAlign::TOP_CENTER;
+    style->assOverrideStyles = SUBTITLES::STYLE::OverrideStyles::STYLES_POSITIONS;
+  }
+  else if (layer == DVDOverlaySubtitleLayer::DUAL_SECONDARY)
+  {
+    style->fontColor = settings->GetDualSecondaryColor();
+    style->alignment = SUBTITLES::STYLE::FontAlign::SUB_CENTER;
+    style->assOverrideStyles = SUBTITLES::STYLE::OverrideStyles::STYLES_POSITIONS;
+  }
+  return style;
+}
+
 SUBTITLES::STYLE::renderOpts CRenderer::GetRenderOptions(const CDVDOverlayLibass& overlay,
                                                          const SUBTITLES::STYLE::style& style,
                                                          const SubtitleResolution& resolution) const
 {
   SUBTITLES::STYLE::renderOpts rOpts;
+
+  SUBTITLES::Align subAlign = m_subtitleAlign;
+  const DVDOverlaySubtitleLayer layer = overlay.GetSubtitleLayer();
+  if (layer == DVDOverlaySubtitleLayer::DUAL_PRIMARY)
+    subAlign = SUBTITLES::Align::TOP_INSIDE;
+  else if (layer == DVDOverlaySubtitleLayer::DUAL_SECONDARY)
+    subAlign = SUBTITLES::Align::BOTTOM_INSIDE;
 
   // Three rects: source (subtitle canvas), video (playing size), frame
   // (render target; may exceed video to include letterbox bars so libass
@@ -718,7 +749,7 @@ SUBTITLES::STYLE::renderOpts CRenderer::GetRenderOptions(const CDVDOverlayLibass
   {
     rOpts.marginsMode = SUBTITLES::STYLE::MarginsMode::DISABLED;
   }
-  else if (m_subtitleAlign == SUBTITLES::Align::MANUAL)
+  else if (subAlign == SUBTITLES::Align::MANUAL)
   {
     // When vertical margins are used Libass apply a displacement in percentage
     // of the height available to line position, this displacement causes
@@ -737,7 +768,7 @@ SUBTITLES::STYLE::renderOpts CRenderer::GetRenderOptions(const CDVDOverlayLibass
     double pos = posPx / (static_cast<double>(rOpts.frameHeight) - vertMarginScaled);
     rOpts.position = 100 - pos * 100;
   }
-  else if (m_subtitleAlign == SUBTITLES::Align::BOTTOM_OUTSIDE)
+  else if (subAlign == SUBTITLES::Align::BOTTOM_OUTSIDE)
   {
     // To keep consistent the position of text as other alignment positions
     // we avoid apply the displacement compensation
@@ -745,8 +776,7 @@ SUBTITLES::STYLE::renderOpts CRenderer::GetRenderOptions(const CDVDOverlayLibass
         static_cast<double>(m_subtitlePosition + m_subtitleVerticalMargin - resolution.overscanTop);
     rOpts.position = 100 - posPx / static_cast<double>(rOpts.frameHeight) * 100;
   }
-  else if (m_subtitleAlign == SUBTITLES::Align::BOTTOM_INSIDE ||
-           m_subtitleAlign == SUBTITLES::Align::TOP_INSIDE)
+  else if (subAlign == SUBTITLES::Align::BOTTOM_INSIDE || subAlign == SUBTITLES::Align::TOP_INSIDE)
   {
     rOpts.marginsMode = SUBTITLES::STYLE::MarginsMode::INSIDE_VIDEO;
   }

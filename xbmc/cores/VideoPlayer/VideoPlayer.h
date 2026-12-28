@@ -340,6 +340,12 @@ public:
   int GetSubtitle() override;
   void GetSubtitleStreamInfo(int index, SubtitleStreamInfo& info) const override;
   void SetSubtitle(int iStream) override;
+  int GetSubtitle2() override;
+  void SetSubtitle2(int iStream) override;
+  bool GetSubtitleDual() const override;
+  void SetSubtitleDual(bool enabled) override;
+  bool IsTextSubtitleStream(int index) const override;
+  void GetSubtitleCapabilities(std::vector<IPlayerSubtitleCaps>& caps) const override;
   bool GetSubtitleVisible() const override;
   void SetSubtitleVisible(bool bVisible) override;
 
@@ -485,7 +491,7 @@ protected:
   bool OpenStream(CCurrentStream& current, int64_t demuxerId, int iStream, int source, bool reset = true);
   bool OpenAudioStream(CDVDStreamInfo& hint, bool reset = true);
   bool OpenVideoStream(CDVDStreamInfo& hint, bool reset = true);
-  bool OpenSubtitleStream(const CDVDStreamInfo& hint);
+  bool OpenSubtitleStream(CCurrentStream& current, const CDVDStreamInfo& hint);
   bool OpenTeletextStream(CDVDStreamInfo& hint);
   bool OpenRadioRDSStream(CDVDStreamInfo& hint);
   bool OpenAudioID3Stream(CDVDStreamInfo& hint);
@@ -508,6 +514,7 @@ protected:
   void ProcessAudioData(CDemuxStream* pStream, DemuxPacket* pPacket);
   void ProcessVideoData(CDemuxStream* pStream, DemuxPacket* pPacket);
   void ProcessSubData(CDemuxStream* pStream, DemuxPacket* pPacket);
+  void ProcessSecondarySubData(CDemuxStream* pStream, DemuxPacket* pPacket);
   void ProcessTeletextData(CDemuxStream* pStream, DemuxPacket* pPacket);
   void ProcessRadioRDSData(CDemuxStream* pStream, DemuxPacket* pPacket);
   void ProcessAudioID3Data(CDemuxStream* pStream, DemuxPacket* pPacket);
@@ -523,6 +530,9 @@ protected:
 
   void SetSubtitleVisibleInternal(bool bVisible);
   void ReopenSubtitleStream(const SelectionStream& stream);
+  void ReopenSecondarySubtitleStream();
+  void UpdateSubtitleLayers();
+  bool IsDualSubtitleActive() const;
   bool RereadSubtitleData();
 
   enum SubtitleChange
@@ -693,6 +703,7 @@ protected:
   CCurrentStream m_CurrentAudio;
   CCurrentStream m_CurrentVideo;
   CCurrentStream m_CurrentSubtitle;
+  CCurrentStream m_CurrentSubtitle2;
   CCurrentStream m_CurrentTeletext;
   CCurrentStream m_CurrentRadioRDS;
   CCurrentStream m_CurrentAudioID3;
@@ -708,6 +719,7 @@ protected:
     int m_videoIndex{-1};
     int m_audioIndex{-1};
     int m_subtitleIndex{-1};
+    int m_subtitleIndex2{-1};
     //! Last subtitle index that resolved to an open stream. A hidden subtitle is
     //! closed on the demuxer but stays selected, so this outlives the stream.
     int m_selectedSubtitleIndex{-1};
@@ -740,6 +752,7 @@ protected:
   std::unique_ptr<IDVDStreamPlayerVideo> m_VideoPlayerVideo;
   std::unique_ptr<IDVDStreamPlayerAudio> m_VideoPlayerAudio;
   std::unique_ptr<CVideoPlayerSubtitle> m_VideoPlayerSubtitle;
+  std::unique_ptr<CVideoPlayerSubtitle> m_VideoPlayerSubtitle2;
   std::unique_ptr<CDVDTeletextData> m_VideoPlayerTeletext;
   std::unique_ptr<CDVDRadioRDSData> m_VideoPlayerRadioRDS;
   std::unique_ptr<CVideoPlayerAudioID3> m_VideoPlayerAudioID3;

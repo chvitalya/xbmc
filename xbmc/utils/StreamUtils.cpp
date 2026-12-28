@@ -8,6 +8,7 @@
 
 #include "StreamUtils.h"
 
+#include "cores/VideoPlayer/DVDDemuxers/DVDDemux.h"
 #include "ServiceBroker.h"
 #include "language/Language.h"
 #include "resources/LocalizeStrings.h"
@@ -435,4 +436,13 @@ bool StreamUtils::IsCodecSupportForcedOverlay(int codecId)
 {
   return codecId == AV_CODEC_ID_DVD_SUBTITLE || codecId == AV_CODEC_ID_HDMV_PGS_SUBTITLE ||
          codecId == AV_CODEC_ID_DVB_SUBTITLE;
+}
+
+bool StreamUtils::IsTextSubtitle(int codecId, int source)
+{
+  if (STREAM_SOURCE_MASK(source) == STREAM_SOURCE_TEXT)
+    return true;
+  if (codecId != AV_CODEC_ID_NONE)
+    return !IsCodecSupportForcedOverlay(codecId);
+  return true;
 }

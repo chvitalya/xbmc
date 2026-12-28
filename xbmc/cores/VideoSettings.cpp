@@ -37,6 +37,8 @@ CVideoSettings::CVideoSettings()
   m_CustomNonLinStretch = false;
   m_AudioStream = -1;
   m_SubtitleStream = -1;
+  m_SubtitleDualOn = false;
+  m_SubtitleStream2 = -1;
   m_SubtitleDelay = 0.0f;
   m_subtitleVerticalPosition = 0;
   m_subtitleVerticalPositionSave = false;
@@ -71,6 +73,8 @@ bool CVideoSettings::operator!=(const CVideoSettings &right) const
   if (m_CustomNonLinStretch != right.m_CustomNonLinStretch) return true;
   if (m_AudioStream != right.m_AudioStream) return true;
   if (m_SubtitleStream != right.m_SubtitleStream) return true;
+  if (m_SubtitleDualOn != right.m_SubtitleDualOn) return true;
+  if (m_SubtitleStream2 != right.m_SubtitleStream2) return true;
   if (m_SubtitleDelay != right.m_SubtitleDelay) return true;
   if (m_SubtitleOn != right.m_SubtitleOn) return true;
   if (m_Brightness != right.m_Brightness) return true;
@@ -110,6 +114,18 @@ void CVideoSettingsLocked::SetSubtitleStream(int stream)
 {
   std::unique_lock lock(m_critSection);
   m_videoSettings.m_SubtitleStream = stream;
+}
+
+void CVideoSettingsLocked::SetSubtitleStream2(int stream)
+{
+  std::unique_lock lock(m_critSection);
+  m_videoSettings.m_SubtitleStream2 = stream;
+}
+
+void CVideoSettingsLocked::SetSubtitleDual(bool enabled)
+{
+  std::unique_lock lock(m_critSection);
+  m_videoSettings.m_SubtitleDualOn = enabled;
 }
 
 void CVideoSettingsLocked::SetSubtitleVisible(bool visible)

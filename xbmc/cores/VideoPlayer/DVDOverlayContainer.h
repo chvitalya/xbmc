@@ -45,6 +45,16 @@ public:
    */
   void ClearSubtitles();
 
+  /*!
+   * \brief Remove non-disc overlays that belong to the given subtitle layer.
+   */
+  void ClearSubtitles(DVDOverlaySubtitleLayer layer);
+
+  /*!
+   * \brief Remove flushable overlays for the given subtitle layer.
+   */
+  void FlushSubtitles(DVDOverlaySubtitleLayer layer);
+
   /*
    * \brief Flush the overlays.
    */
@@ -53,6 +63,7 @@ public:
   void CleanUp(double pts); // validates all overlays against current pts
   size_t GetSize();
   size_t GetSubtitleSize(); // number of overlays that are not disc menus
+  size_t GetSubtitleSize(DVDOverlaySubtitleLayer layer);
 
   void UpdateOverlayInfo(const std::shared_ptr<CDVDInputStreamNavigator>& pStream,
                          CDVDDemuxSPU* pSpu,

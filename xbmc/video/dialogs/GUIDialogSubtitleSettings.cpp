@@ -50,6 +50,8 @@ using KODI::MEDIA::MediaSection;
 #define SETTING_SUBTITLE_ENABLE                "subtitles.enable"
 #define SETTING_SUBTITLE_DELAY                 "subtitles.delay"
 #define SETTING_SUBTITLE_STREAM                "subtitles.stream"
+#define SETTING_SUBTITLE_DUAL                  "subtitles.dual.enable"
+#define SETTING_SUBTITLE_STREAM2               "subtitles.stream2"
 #define SETTING_SUBTITLE_BROWSER               "subtitles.browser"
 #define SETTING_SUBTITLE_SEARCH                "subtitles.search"
 #define SETTING_MAKE_DEFAULT                   "audio.makedefault"
@@ -118,6 +120,30 @@ void CGUIDialogSubtitleSettings::OnSettingChanged(const std::shared_ptr<const CS
   {
     m_subtitleStream = std::static_pointer_cast<const CSettingInt>(setting)->GetValue();
     appPlayer->SetSubtitle(m_subtitleStream);
+  }
+  else if (settingId == SETTING_SUBTITLE_DUAL)
+  {
+    m_subtitleDual = std::static_pointer_cast<const CSettingBool>(setting)->GetValue();
+    if (m_subtitleDual && m_subtitleStream2 < 0)
+    {
+      const int primary = appPlayer->GetSubtitle();
+      const int count = appPlayer->GetSubtitleCount();
+      for (int i = 0; i < count; ++i)
+      {
+        if (i != primary && appPlayer->IsTextSubtitleStream(i))
+        {
+          m_subtitleStream2 = i;
+          appPlayer->SetSubtitle2(i);
+          break;
+        }
+      }
+    }
+    appPlayer->SetSubtitleDual(m_subtitleDual);
+  }
+  else if (settingId == SETTING_SUBTITLE_STREAM2)
+  {
+    m_subtitleStream2 = std::static_pointer_cast<const CSettingInt>(setting)->GetValue();
+    appPlayer->SetSubtitle2(m_subtitleStream2);
   }
 }
 
@@ -326,9 +352,22 @@ void CGUIDialogSubtitleSettings::InitializeSettings()
     std::static_pointer_cast<CSettingControlSlider>(settingSubtitleDelay->GetControl())->SetFormatter(SettingFormatterDelay);
   }
 
+  m_subtitleDual = appPlayer->GetSubtitleDual();
+
+  if (SupportsSubtitleFeature(IPlayerSubtitleCaps::DUAL_STREAM))
+    AddToggle(groupSubtitles, SETTING_SUBTITLE_DUAL, 40872, SettingLevel::Basic, m_subtitleDual);
+
   // subtitle stream setting
   if (SupportsSubtitleFeature(IPlayerSubtitleCaps::SELECT_STREAM))
-    AddSubtitleStreams(groupSubtitles, SETTING_SUBTITLE_STREAM);
+  {
+    if (m_subtitleDual)
+    {
+      AddTextSubtitleStreams(groupSubtitles, SETTING_SUBTITLE_STREAM, 40873);
+      AddTextSubtitleStreams(groupSubtitles, SETTING_SUBTITLE_STREAM2, 40874);
+    }
+    else
+      AddSubtitleStreams(groupSubtitles, SETTING_SUBTITLE_STREAM);
+  }
 
   // subtitle browser setting
   if (SupportsSubtitleFeature(IPlayerSubtitleCaps::EXTERNAL))
@@ -364,6 +403,34 @@ void CGUIDialogSubtitleSettings::AddSubtitleStreams(const std::shared_ptr<CSetti
     m_subtitleStream = 0;
 
   m_subtitleStreamSetting = AddList(group, settingId, 462, SettingLevel::Basic, m_subtitleStream, SubtitleStreamsOptionFiller, 462);
+}
+
+void CGUIDialogSubtitleSettings::AddTextSubtitleStreams(
+    const std::shared_ptr<CSettingGroup>& group, const std::string& settingId, int labelId)
+{
+  if (group == nullptr || settingId.empty())
+    return;
+
+  auto& components = CServiceBroker::GetAppComponents();
+  const auto appPlayer = components.GetComponent<CApplicationPlayer>();
+
+  int selected = appPlayer->GetSubtitle();
+  if (settingId == SETTING_SUBTITLE_STREAM2)
+  {
+    selected = appPlayer->GetSubtitle2();
+    if (selected < 0)
+      selected = 0;
+    m_subtitleStream2 = selected;
+  }
+  else
+  {
+    if (selected < 0)
+      selected = 0;
+    m_subtitleStream = selected;
+  }
+
+  AddList(group, settingId, labelId, SettingLevel::Basic, selected, SubtitleStreamsTextOptionFiller,
+          labelId);
 }
 
 namespace
@@ -418,6 +485,49 @@ void CGUIDialogSubtitleSettings::SubtitleStreamsOptionFiller(
   }
 
   // no subtitle streams - just add a "None" entry
+  if (list.empty())
+  {
+    list.emplace_back(CServiceBroker::GetResourcesComponent().GetLocalizeStrings().Get(231), -1);
+    current = -1;
+  }
+}
+
+void CGUIDialogSubtitleSettings::SubtitleStreamsTextOptionFiller(
+    const SettingConstPtr& setting, std::vector<IntegerSettingOption>& list, int& current)
+{
+  const auto& components = CServiceBroker::GetAppComponents();
+  const auto appPlayer = components.GetComponent<CApplicationPlayer>();
+
+  if (appPlayer == nullptr)
+  {
+    CLog::LogF(LOGERROR, "No application player.");
+    return;
+  }
+
+  using namespace KODI::VIDEO;
+  const std::vector<SubtitleStreamInfoExt> streams =
+      CVideoStreamSelect::GetSubtitleStreams(appPlayer.get());
+  const int streamCount = static_cast<int>(streams.size());
+  const int primaryStream = appPlayer->GetSubtitle();
+  const bool excludePrimary = setting && setting->GetId() == SETTING_SUBTITLE_STREAM2;
+
+  for (int i = 0; i < streamCount; ++i)
+  {
+    if (!appPlayer->IsTextSubtitleStream(i))
+      continue;
+    if (excludePrimary && i == primaryStream)
+      continue;
+
+    const SubtitleStreamInfoExt& info = streams[i];
+    std::string strItem = info.languageDesc;
+    if (!info.name.empty())
+      strItem += " - " + info.name;
+    strItem += FormatCodec(info);
+    strItem += FormatFlags(info.flags);
+    strItem += StringUtils::Format(" ({}/{})", i + 1, streamCount);
+    list.emplace_back(strItem, info.streamId);
+  }
+
   if (list.empty())
   {
     list.emplace_back(CServiceBroker::GetResourcesComponent().GetLocalizeStrings().Get(231), -1);

@@ -17,6 +17,7 @@
 #define VideoPlayer_AUDIO    1
 #define VideoPlayer_VIDEO    2
 #define VideoPlayer_SUBTITLE 3
+#define VideoPlayer_SUBTITLE2 7
 #define VideoPlayer_TELETEXT 4
 #define VideoPlayer_RDS      5
 #define VideoPlayer_ID3 6

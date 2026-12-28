@@ -34,6 +34,8 @@ void CDVDOverlayContainer::ProcessAndAddOverlayIfValid(const std::shared_ptr<CDV
     i--;
     if (m_overlays[i]->IsDiscMenu() != pOverlay->IsDiscMenu())
       continue;
+    if (m_overlays[i]->GetSubtitleLayer() != pOverlay->GetSubtitleLayer())
+      continue;
     if(m_overlays[i]->iPTSStopTime)
     {
       if(!m_overlays[i]->replace)
@@ -136,6 +138,25 @@ void CDVDOverlayContainer::ClearSubtitles()
                 [](const std::shared_ptr<CDVDOverlay>& ov) { return !ov->IsDiscMenu(); });
 }
 
+void CDVDOverlayContainer::ClearSubtitles(DVDOverlaySubtitleLayer layer)
+{
+  std::unique_lock lock(*this);
+  std::erase_if(m_overlays, [layer](const std::shared_ptr<CDVDOverlay>& ov) {
+    return !ov->IsDiscMenu() && ov->GetSubtitleLayer() == layer;
+  });
+}
+
+void CDVDOverlayContainer::FlushSubtitles(DVDOverlaySubtitleLayer layer)
+{
+  std::unique_lock lock(*this);
+  m_overlays.erase(std::remove_if(m_overlays.begin(), m_overlays.end(),
+                                  [layer](const std::shared_ptr<CDVDOverlay>& ov) {
+                                    return ov->IsOverlayContainerFlushable() &&
+                                           ov->GetSubtitleLayer() == layer;
+                                  }),
+                   m_overlays.end());
+}
+
 size_t CDVDOverlayContainer::GetSize()
 {
   return m_overlays.size();
@@ -146,6 +167,16 @@ size_t CDVDOverlayContainer::GetSubtitleSize()
   std::unique_lock lock(*this);
   return static_cast<size_t>(std::ranges::count_if(
       m_overlays, [](const std::shared_ptr<CDVDOverlay>& ov) { return !ov->IsDiscMenu(); }));
+}
+
+size_t CDVDOverlayContainer::GetSubtitleSize(DVDOverlaySubtitleLayer layer)
+{
+  std::unique_lock lock(*this);
+  return static_cast<size_t>(std::ranges::count_if(m_overlays,
+                                                   [layer](const std::shared_ptr<CDVDOverlay>& ov) {
+                                                     return !ov->IsDiscMenu() &&
+                                                            ov->GetSubtitleLayer() == layer;
+                                                   }));
 }
 
 bool CDVDOverlayContainer::ContainsOverlayType(DVDOverlayType type)

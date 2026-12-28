@@ -241,6 +241,8 @@ public:
   int m_AudioStream;
   float m_VolumeAmplification;
   int m_SubtitleStream;
+  bool m_SubtitleDualOn{false};
+  int m_SubtitleStream2{-1};
   float m_SubtitleDelay;
   int m_subtitleVerticalPosition{0};
   bool m_subtitleVerticalPositionSave{false};
@@ -294,6 +296,8 @@ public:
   void operator=(CVideoSettingsLocked const &x) = delete;
 
   void SetSubtitleStream(int stream);
+  void SetSubtitleStream2(int stream);
+  void SetSubtitleDual(bool enabled);
   void SetSubtitleVisible(bool visible);
   void SetAudioStream(int stream);
   void SetVideoStream(int stream);

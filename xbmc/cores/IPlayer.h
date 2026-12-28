@@ -75,6 +75,7 @@ enum class IPlayerSubtitleCaps
   SELECT_STREAM, // Support to change stream
   EXTERNAL, // Support to load external subtitles
   OFFSET, // Support to change sync offset
+  DUAL_STREAM, // Support simultaneous text subtitle tracks
 };
 
 enum ERENDERFEATURE
@@ -146,6 +147,11 @@ public:
   virtual int  GetSubtitle()          { return -1; }
   virtual void GetSubtitleStreamInfo(int index, SubtitleStreamInfo& info) const {}
   virtual void SetSubtitle(int iStream) {}
+  virtual int GetSubtitle2() { return -1; }
+  virtual void SetSubtitle2(int iStream) {}
+  virtual bool GetSubtitleDual() const { return false; }
+  virtual void SetSubtitleDual(bool enabled) {}
+  virtual bool IsTextSubtitleStream(int index) const { return true; }
   virtual bool GetSubtitleVisible() const { return false; }
   virtual void SetSubtitleVisible(bool bVisible) {}
 

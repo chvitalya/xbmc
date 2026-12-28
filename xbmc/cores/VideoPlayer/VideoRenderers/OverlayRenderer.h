@@ -232,6 +232,9 @@ namespace OVERLAY {
                                                         const KODI::SUBTITLES::STYLE::style& style,
                                                         const SubtitleResolution& resolution) const;
 
+    std::shared_ptr<KODI::SUBTITLES::STYLE::style> GetSubtitleStyleForLayer(
+        DVDOverlaySubtitleLayer layer) const;
+
     enum PositonResInfoState
     {
       POSRESINFO_UNSET = -1,

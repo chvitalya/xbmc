@@ -19,11 +19,27 @@
 
 #include <mutex>
 
-CVideoPlayerSubtitle::CVideoPlayerSubtitle(CDVDOverlayContainer* pOverlayContainer, CProcessInfo &processInfo)
-: IDVDStreamPlayer(processInfo)
+CVideoPlayerSubtitle::CVideoPlayerSubtitle(CDVDOverlayContainer* pOverlayContainer,
+                                           CProcessInfo& processInfo,
+                                           DVDOverlaySubtitleLayer layer)
+  : IDVDStreamPlayer(processInfo), m_layer(layer)
 {
   m_pOverlayContainer = pOverlayContainer;
   m_lastPts = DVD_NOPTS_VALUE;
+}
+
+void CVideoPlayerSubtitle::TagOverlay(const std::shared_ptr<CDVDOverlay>& overlay) const
+{
+  if (!overlay)
+    return;
+
+  overlay->SetSubtitleLayer(m_layer);
+  if (overlay->IsOverlayType(DVDOVERLAY_TYPE_GROUP))
+  {
+    const auto group = std::static_pointer_cast<CDVDOverlayGroup>(overlay);
+    for (const auto& child : group->m_overlays)
+      TagOverlay(child);
+  }
 }
 
 CVideoPlayerSubtitle::~CVideoPlayerSubtitle()
@@ -69,17 +85,21 @@ void CVideoPlayerSubtitle::SendMessage(std::shared_ptr<CDVDMsg> pMsg, int priori
       {
         if (std::shared_ptr<CDVDOverlay> overlay{m_pOverlayCodec->GetOverlay()}; overlay != nullptr)
         {
+          TagOverlay(overlay);
           auto group{InitialiseNewOverlayGroup(overlay)};
           while ((overlay = m_pOverlayCodec->GetOverlay()) != nullptr)
           {
+            TagOverlay(overlay);
             if (*group->m_overlays.back() == *overlay)
               group->m_overlays.emplace_back(overlay);
             else
             {
+              TagOverlay(group);
               m_pOverlayContainer->ProcessAndAddOverlayIfValid(group);
               group = InitialiseNewOverlayGroup(overlay);
             }
           }
+          TagOverlay(group);
           m_pOverlayContainer->ProcessAndAddOverlayIfValid(group);
         }
       }
@@ -91,6 +111,7 @@ void CVideoPlayerSubtitle::SendMessage(std::shared_ptr<CDVDMsg> pMsg, int priori
       if (pSPUInfo)
       {
         CLog::Log(LOGDEBUG, "CVideoPlayer::ProcessSubData: Got complete SPU packet");
+        TagOverlay(pSPUInfo);
         m_pOverlayContainer->ProcessAndAddOverlayIfValid(pSPUInfo);
       }
     }
@@ -131,7 +152,7 @@ void CVideoPlayerSubtitle::SendMessage(std::shared_ptr<CDVDMsg> pMsg, int priori
     /* We must flush active overlays on flush or if we have a file
      * parser since it will re-populate active items.  */
     if (pMsg->IsType(CDVDMsg::GENERAL_FLUSH) || m_pSubtitleFileParser)
-      m_pOverlayContainer->Flush();
+      m_pOverlayContainer->FlushSubtitles(m_layer);
 
     m_lastPts = DVD_NOPTS_VALUE;
   }
@@ -195,7 +216,12 @@ void CVideoPlayerSubtitle::CloseStream(bool bWaitForBuffers)
   m_dvdspus.FlushCurrentPacket();
 
   if (!bWaitForBuffers)
-    m_pOverlayContainer->ClearSubtitles();
+  {
+    if (m_layer == DVDOverlaySubtitleLayer::DEFAULT)
+      m_pOverlayContainer->ClearSubtitles();
+    else
+      m_pOverlayContainer->ClearSubtitles(m_layer);
+  }
 }
 
 void CVideoPlayerSubtitle::Process(double pts, double offset)
@@ -209,11 +235,14 @@ void CVideoPlayerSubtitle::Process(double pts, double offset)
 
     if (pts + DVD_SEC_TO_TIME(1) < m_lastPts)
     {
-      m_pOverlayContainer->ClearSubtitles();
+      if (m_layer == DVDOverlaySubtitleLayer::DEFAULT)
+        m_pOverlayContainer->ClearSubtitles();
+      else
+        m_pOverlayContainer->ClearSubtitles(m_layer);
       m_pSubtitleFileParser->Reset();
     }
 
-    if (m_pOverlayContainer->GetSubtitleSize() >= 5)
+    if (m_pOverlayContainer->GetSubtitleSize(m_layer) >= 5)
       return;
 
     std::shared_ptr<CDVDOverlay> pOverlay = m_pSubtitleFileParser->Parse(pts);
@@ -224,6 +253,7 @@ void CVideoPlayerSubtitle::Process(double pts, double offset)
       if(pOverlay->iPTSStopTime != 0.0)
         pOverlay->iPTSStopTime -= offset;
 
+      TagOverlay(pOverlay);
       m_pOverlayContainer->ProcessAndAddOverlayIfValid(pOverlay);
       pOverlay = m_pSubtitleFileParser->Parse(pts);
     }
@@ -235,6 +265,6 @@ void CVideoPlayerSubtitle::Process(double pts, double offset)
 bool CVideoPlayerSubtitle::AcceptsData() const
 {
   // FIXME : This may still be causing problems + magic number :(
-  return m_pOverlayContainer->GetSubtitleSize() < 5;
+  return m_pOverlayContainer->GetSubtitleSize(m_layer) < 5;
 }
 

@@ -156,4 +156,11 @@ public:
    * \return True when support forced overlay, otherwise false
    */
   static bool IsCodecSupportForcedOverlay(int codecId);
+
+  /*!
+   * \brief Whether the subtitle stream is rendered as text (not bitmap overlays).
+   * \param codecId FFmpeg codec id, or AV_CODEC_ID_NONE if unknown
+   * \param source STREAM_SOURCE_* mask value for the stream source
+   */
+  static bool IsTextSubtitle(int codecId, int source);
 };

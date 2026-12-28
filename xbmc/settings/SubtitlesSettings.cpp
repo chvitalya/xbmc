@@ -30,6 +30,8 @@ CSubtitlesSettings::CSubtitlesSettings(const std::shared_ptr<CSettings>& setting
        CSettings::SETTING_SUBTITLES_ALIGN,          CSettings::SETTING_SUBTITLES_STEREOSCOPICDEPTH,
        CSettings::SETTING_SUBTITLES_FONTNAME,       CSettings::SETTING_SUBTITLES_FONTSIZE,
        CSettings::SETTING_SUBTITLES_STYLE,          CSettings::SETTING_SUBTITLES_COLOR,
+       CSettings::SETTING_SUBTITLES_DUAL_PRIMARYCOLOR,
+       CSettings::SETTING_SUBTITLES_DUAL_SECONDARYCOLOR,
        CSettings::SETTING_SUBTITLES_BORDERSIZE,     CSettings::SETTING_SUBTITLES_BORDERCOLOR,
        CSettings::SETTING_SUBTITLES_OPACITY,        CSettings::SETTING_SUBTITLES_BGCOLOR,
        CSettings::SETTING_SUBTITLES_BGOPACITY,      CSettings::SETTING_SUBTITLES_BLUR,
@@ -107,6 +109,18 @@ int CSubtitlesSettings::GetFontSize() const
 UTILS::COLOR::Color CSubtitlesSettings::GetFontColor() const
 {
   return UTILS::COLOR::ConvertHexToColor(m_settings->GetString(CSettings::SETTING_SUBTITLES_COLOR));
+}
+
+UTILS::COLOR::Color CSubtitlesSettings::GetDualPrimaryColor() const
+{
+  return UTILS::COLOR::ConvertHexToColor(
+      m_settings->GetString(CSettings::SETTING_SUBTITLES_DUAL_PRIMARYCOLOR));
+}
+
+UTILS::COLOR::Color CSubtitlesSettings::GetDualSecondaryColor() const
+{
+  return UTILS::COLOR::ConvertHexToColor(
+      m_settings->GetString(CSettings::SETTING_SUBTITLES_DUAL_SECONDARYCOLOR));
 }
 
 int CSubtitlesSettings::GetFontOpacity() const

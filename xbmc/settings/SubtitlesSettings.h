@@ -126,6 +126,9 @@ public:
    */
   UTILS::COLOR::Color GetFontColor() const;
 
+  UTILS::COLOR::Color GetDualPrimaryColor() const;
+  UTILS::COLOR::Color GetDualSecondaryColor() const;
+
   /*!
    * \brief Get font opacity
    * \return The font opacity in %

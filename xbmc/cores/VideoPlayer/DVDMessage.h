@@ -39,6 +39,8 @@ public:
     PLAYER_SET_AUDIOSTREAM,         //
     PLAYER_SET_VIDEOSTREAM,         //
     PLAYER_SET_SUBTITLESTREAM,      //
+    PLAYER_SET_SUBTITLESTREAM2,     //
+    PLAYER_SET_SUBTITLEDUAL,        //
     PLAYER_SET_SUBTITLESTREAM_VISIBLE, //
     PLAYER_SET_STATE,               // restore the VideoPlayer to a certain state
     PLAYER_SET_PROGRAM,
@@ -177,6 +179,22 @@ public:
   ~CDVDMsgPlayerSetSubtitleStream() override = default;
 
   int GetStreamId() { return m_streamId; }
+private:
+  int m_streamId;
+};
+
+class CDVDMsgPlayerSetSubtitleStream2 : public CDVDMsg
+{
+public:
+  explicit CDVDMsgPlayerSetSubtitleStream2(int streamId)
+    : CDVDMsg(PLAYER_SET_SUBTITLESTREAM2)
+  {
+    m_streamId = streamId;
+  }
+  ~CDVDMsgPlayerSetSubtitleStream2() override = default;
+
+  int GetStreamId() const { return m_streamId; }
+
 private:
   int m_streamId;
 };

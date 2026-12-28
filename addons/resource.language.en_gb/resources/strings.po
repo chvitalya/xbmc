@@ -26755,3 +26755,45 @@ msgstr ""
 msgctxt "#40871"
 msgid "Go to album"
 msgstr ""
+
+#. Toggle in subtitle OSD settings for showing two text subtitle tracks at once
+#: xbmc/video/dialogs/GUIDialogSubtitleSettings.cpp
+msgctxt "#40872"
+msgid "Dual subtitles"
+msgstr ""
+
+#. Subtitle track list label for the upper track in dual subtitle mode
+#: xbmc/video/dialogs/GUIDialogSubtitleSettings.cpp
+msgctxt "#40873"
+msgid "Subtitle track 1 (top)"
+msgstr ""
+
+#. Subtitle track list label for the lower track in dual subtitle mode
+#: xbmc/video/dialogs/GUIDialogSubtitleSettings.cpp
+msgctxt "#40874"
+msgid "Subtitle track 2 (bottom)"
+msgstr ""
+
+#. Font colour for the upper track when dual subtitles are enabled
+#: system/settings/settings.xml
+msgctxt "#40875"
+msgid "Dual subtitle colour (top)"
+msgstr ""
+
+#. Font colour for the lower track when dual subtitles are enabled
+#: system/settings/settings.xml
+msgctxt "#40876"
+msgid "Dual subtitle colour (bottom)"
+msgstr ""
+
+#. Help text for the upper dual subtitle colour
+#: system/settings/settings.xml
+msgctxt "#40877"
+msgid "Text colour for the upper subtitle track when dual subtitles are enabled."
+msgstr ""
+
+#. Help text for the lower dual subtitle colour
+#: system/settings/settings.xml
+msgctxt "#40878"
+msgid "Text colour for the lower subtitle track when dual subtitles are enabled."
+msgstr ""

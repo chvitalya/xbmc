@@ -51,8 +51,18 @@ private:
                           const std::string& settingId);
 
   int m_subtitleStream;
+  int m_subtitleStream2{-1};
+  bool m_subtitleDual{false};
   bool m_subtitleVisible;
   std::shared_ptr<CSettingInt> m_subtitleStreamSetting;
+
+  void AddTextSubtitleStreams(const std::shared_ptr<CSettingGroup>& group,
+                              const std::string& settingId,
+                              int labelId);
+
+  static void SubtitleStreamsTextOptionFiller(const std::shared_ptr<const CSetting>& setting,
+                                              std::vector<IntegerSettingOption>& list,
+                                              int& current);
 
   std::vector<IPlayerSubtitleCaps> m_subtitleCapabilities;
   static std::string FormatFlags(StreamFlags flags);

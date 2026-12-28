@@ -24,8 +24,12 @@ class CDVDOverlayCodec;
 class CVideoPlayerSubtitle : public IDVDStreamPlayer
 {
 public:
-  CVideoPlayerSubtitle(CDVDOverlayContainer* pOverlayContainer, CProcessInfo &processInfo);
+  CVideoPlayerSubtitle(CDVDOverlayContainer* pOverlayContainer,
+                       CProcessInfo& processInfo,
+                       DVDOverlaySubtitleLayer layer = DVDOverlaySubtitleLayer::DEFAULT);
   ~CVideoPlayerSubtitle() override;
+
+  void SetSubtitleLayer(DVDOverlaySubtitleLayer layer) { m_layer = layer; }
 
   bool HasFileParser() const { return m_pSubtitleFileParser != nullptr; }
   void Process(double pts, double offset);
@@ -56,7 +60,9 @@ private:
 
   CDVDStreamInfo      m_streaminfo;
   double              m_lastPts;
+  DVDOverlaySubtitleLayer m_layer{DVDOverlaySubtitleLayer::DEFAULT};
 
+  void TagOverlay(const std::shared_ptr<CDVDOverlay>& overlay) const;
 
   CCriticalSection    m_section;
 };

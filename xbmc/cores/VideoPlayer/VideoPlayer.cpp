@@ -771,6 +771,8 @@ void CVideoPlayer::CreatePlayers()
                                                            m_messageQueueTimeSize);
   m_VideoPlayerSubtitle =
       std::make_unique<CVideoPlayerSubtitle>(&m_overlayContainer, *m_processInfo);
+  m_VideoPlayerSubtitle2 =
+      std::make_unique<CVideoPlayerSubtitle>(&m_overlayContainer, *m_processInfo);
   m_VideoPlayerTeletext = std::make_unique<CDVDTeletextData>(*m_processInfo);
   m_VideoPlayerRadioRDS = std::make_unique<CDVDRadioRDSData>(*m_processInfo);
   m_VideoPlayerAudioID3 = std::make_unique<CVideoPlayerAudioID3>(*m_processInfo);
@@ -785,6 +787,7 @@ void CVideoPlayer::DestroyPlayers()
   m_VideoPlayerVideo.reset();
   m_VideoPlayerAudio.reset();
   m_VideoPlayerSubtitle.reset();
+  m_VideoPlayerSubtitle2.reset();
   m_VideoPlayerTeletext.reset();
   m_VideoPlayerRadioRDS.reset();
   m_VideoPlayerAudioID3.reset();
@@ -798,6 +801,7 @@ CVideoPlayer::CVideoPlayer(IPlayerCallback& callback)
     m_CurrentAudio(StreamType::AUDIO, VideoPlayer_AUDIO),
     m_CurrentVideo(StreamType::VIDEO, VideoPlayer_VIDEO),
     m_CurrentSubtitle(StreamType::SUBTITLE, VideoPlayer_SUBTITLE),
+    m_CurrentSubtitle2(StreamType::SUBTITLE, VideoPlayer_SUBTITLE2),
     m_CurrentTeletext(StreamType::TELETEXT, VideoPlayer_TELETEXT),
     m_CurrentRadioRDS(StreamType::RADIO_RDS, VideoPlayer_RDS),
     m_CurrentAudioID3(StreamType::AUDIO_ID3, VideoPlayer_ID3),
@@ -949,6 +953,7 @@ void CVideoPlayer::OnStartup()
   m_CurrentVideo.Clear();
   m_CurrentAudio.Clear();
   m_CurrentSubtitle.Clear();
+  m_CurrentSubtitle2.Clear();
   m_CurrentTeletext.Clear();
   m_CurrentRadioRDS.Clear();
   m_CurrentAudioID3.Clear();
@@ -1219,6 +1224,9 @@ void CVideoPlayer::OpenDefaultStreams(bool reset)
     SetSubtitleVisibleInternal(visible);
   }
 
+  UpdateSubtitleLayers();
+  ReopenSecondarySubtitleStream();
+
   // open teletext stream
   valid   = false;
   for (const auto& stream : m_SelectionStreams.Get(StreamType::TELETEXT))
@@ -1266,7 +1274,8 @@ void CVideoPlayer::OpenDefaultStreams(bool reset)
       if (STREAM_SOURCE_MASK(stream.source) == STREAM_SOURCE_DEMUX)
       {
         if (stream.id != m_CurrentVideo.id && stream.id != m_CurrentAudio.id &&
-            stream.id != m_CurrentSubtitle.id && stream.id != m_CurrentTeletext.id &&
+            stream.id != m_CurrentSubtitle.id && stream.id != m_CurrentSubtitle2.id &&
+            stream.id != m_CurrentTeletext.id &&
             stream.id != m_CurrentRadioRDS.id && stream.id != m_CurrentAudioID3.id)
         {
           m_pDemuxer->EnableStream(stream.demuxerId, stream.id, false);
@@ -1283,7 +1292,8 @@ bool CVideoPlayer::ReadPacket(DemuxPacket*& packet, CDemuxStream*& stream)
 {
 
   // check if we should read from subtitle demuxer
-  if (m_pSubtitleDemuxer && m_VideoPlayerSubtitle->AcceptsData())
+  if (m_pSubtitleDemuxer &&
+      (m_VideoPlayerSubtitle->AcceptsData() || m_VideoPlayerSubtitle2->AcceptsData()))
   {
     packet = m_pSubtitleDemuxer->Read();
 
@@ -1756,12 +1766,12 @@ void CVideoPlayer::Process()
     UpdatePlayState(200);
 
     // make sure we run subtitle process here
+    const double subPts = m_clock.GetClock() + m_State.time_offset -
+                          m_VideoPlayerVideo->GetSubtitleDelay();
     if (m_VideoPlayerSubtitle->HasFileParser())
-    {
-      m_VideoPlayerSubtitle->Process(m_clock.GetClock() + m_State.time_offset -
-                                         m_VideoPlayerVideo->GetSubtitleDelay(),
-                                     m_State.time_offset);
-    }
+      m_VideoPlayerSubtitle->Process(subPts, m_State.time_offset);
+    if (m_VideoPlayerSubtitle2->HasFileParser())
+      m_VideoPlayerSubtitle2->Process(subPts, m_State.time_offset);
 
     // tell demuxer if we want to fill buffers
     if (m_demuxerSpeed != DVD_PLAYSPEED_PAUSE && m_pDemuxer && m_pInputStream->GetIDemux())
@@ -2044,6 +2054,8 @@ void CVideoPlayer::ProcessPacket(CDemuxStream* pStream, DemuxPacket* pPacket)
     ProcessVideoData(pStream, pPacket);
   else if (CheckIsCurrent(m_CurrentSubtitle, pStream, pPacket))
     ProcessSubData(pStream, pPacket);
+  else if (CheckIsCurrent(m_CurrentSubtitle2, pStream, pPacket))
+    ProcessSecondarySubData(pStream, pPacket);
   else if (CheckIsCurrent(m_CurrentTeletext, pStream, pPacket))
     ProcessTeletextData(pStream, pPacket);
   else if (CheckIsCurrent(m_CurrentRadioRDS, pStream, pPacket))
@@ -2154,6 +2166,22 @@ void CVideoPlayer::ProcessSubData(CDemuxStream* pStream, DemuxPacket* pPacket)
 
   if(m_pInputStream && m_pInputStream->IsStreamType(DVDSTREAM_TYPE_DVD))
     m_VideoPlayerSubtitle->UpdateOverlayInfo(std::static_pointer_cast<CDVDInputStreamNavigator>(m_pInputStream), LIBDVDNAV_BUTTON_NORMAL);
+}
+
+void CVideoPlayer::ProcessSecondarySubData(CDemuxStream* pStream, DemuxPacket* pPacket)
+{
+  CheckStreamChanges(m_CurrentSubtitle2, pStream);
+
+  UpdateTimestamps(m_CurrentSubtitle2, pPacket);
+
+  bool drop = false;
+  if (CheckPlayerInit(m_CurrentSubtitle2))
+    drop = true;
+
+  if (CheckSceneSkip(m_CurrentSubtitle2))
+    drop = true;
+
+  m_VideoPlayerSubtitle2->SendMessage(std::make_shared<CDVDMsgDemuxerPacket>(pPacket, drop));
 }
 
 void CVideoPlayer::ProcessTeletextData(CDemuxStream* pStream, DemuxPacket* pPacket)
@@ -2726,6 +2754,8 @@ bool CVideoPlayer::CheckPlayerInit(CCurrentStream& current)
         m_CurrentVideo.startpts = current.dts;
       if(m_CurrentSubtitle.startpts != DVD_NOPTS_VALUE)
         m_CurrentSubtitle.startpts = current.dts;
+      if (m_CurrentSubtitle2.startpts != DVD_NOPTS_VALUE)
+        m_CurrentSubtitle2.startpts = current.dts;
       if(m_CurrentTeletext.startpts != DVD_NOPTS_VALUE)
         m_CurrentTeletext.startpts = current.dts;
       if(m_CurrentRadioRDS.startpts != DVD_NOPTS_VALUE)
@@ -3144,6 +3174,8 @@ IDVDStreamPlayer* CVideoPlayer::GetStreamPlayer(unsigned int target)
     return m_VideoPlayerVideo.get();
   if(target == VideoPlayer_SUBTITLE)
     return m_VideoPlayerSubtitle.get();
+  if (target == VideoPlayer_SUBTITLE2)
+    return m_VideoPlayerSubtitle2.get();
   if(target == VideoPlayer_TELETEXT)
     return m_VideoPlayerTeletext.get();
   if(target == VideoPlayer_RDS)
@@ -3215,6 +3247,7 @@ void CVideoPlayer::OnExit()
   // no sense here. waitForBuffers is abused to clear subtitle overlays (false clears them)
   // subtitles are added from video player. after video player has finished, overlays have to be cleared.
   CloseStream(m_CurrentSubtitle, false);
+  CloseStream(m_CurrentSubtitle2, false);
   m_overlayContainer.Clear();
 
   CServiceBroker::GetWinSystem()->UnregisterRenderLoop(this);
@@ -3682,6 +3715,19 @@ void CVideoPlayer::HandleMessages()
           ReopenSubtitleStream(st);
         }
       }
+      ReopenSecondarySubtitleStream();
+    }
+    else if (pMsg->IsType(CDVDMsg::PLAYER_SET_SUBTITLESTREAM2))
+    {
+      auto pMsg2 = std::static_pointer_cast<CDVDMsgPlayerSetSubtitleStream2>(pMsg);
+      m_processInfo->GetVideoSettingsLocked().SetSubtitleStream2(pMsg2->GetStreamId());
+      ReopenSecondarySubtitleStream();
+    }
+    else if (pMsg->IsType(CDVDMsg::PLAYER_SET_SUBTITLEDUAL))
+    {
+      const bool enabled = std::static_pointer_cast<CDVDMsgBool>(pMsg)->m_value;
+      m_processInfo->GetVideoSettingsLocked().SetSubtitleDual(enabled);
+      ReopenSecondarySubtitleStream();
     }
     else if (pMsg->IsType(CDVDMsg::PLAYER_SET_SUBTITLESTREAM_VISIBLE))
     {
@@ -3705,7 +3751,14 @@ void CVideoPlayer::HandleMessages()
 
       // SetEnableStream only if not visible, when visible OpenStream already implied that stream is enabled
       if (!isVisible)
+      {
         SetEnableStream(m_CurrentSubtitle, false);
+        SetEnableStream(m_CurrentSubtitle2, false);
+      }
+      else
+      {
+        ReopenSecondarySubtitleStream();
+      }
 
       SetSubtitleVisibleInternal(isVisible);
 
@@ -4744,7 +4797,7 @@ bool CVideoPlayer::OpenStream(CCurrentStream& current, int64_t demuxerId, int iS
         hint.colorPrimaries = m_CurrentVideo.hint.colorPrimaries;
         hint.colorTransferCharacteristic = m_CurrentVideo.hint.colorTransferCharacteristic;
       }
-      res = OpenSubtitleStream(hint);
+      res = OpenSubtitleStream(current, hint);
       break;
     case StreamType::TELETEXT:
       res = OpenTeletextStream(hint);
@@ -4958,14 +5011,13 @@ bool CVideoPlayer::OpenVideoStream(CDVDStreamInfo& hint, bool reset)
   return true;
 }
 
-bool CVideoPlayer::OpenSubtitleStream(const CDVDStreamInfo& hint)
+bool CVideoPlayer::OpenSubtitleStream(CCurrentStream& current, const CDVDStreamInfo& hint)
 {
-  IDVDStreamPlayer* player = GetStreamPlayer(m_CurrentSubtitle.player);
-  if(player == nullptr)
+  IDVDStreamPlayer* player = GetStreamPlayer(current.player);
+  if (player == nullptr)
     return false;
 
-  if(m_CurrentSubtitle.id < 0 ||
-     m_CurrentSubtitle.hint != hint)
+  if (current.id < 0 || current.hint != hint)
   {
     if (!player->OpenStream(hint))
       return false;
@@ -5135,6 +5187,7 @@ void CVideoPlayer::FlushBuffers(const double pts,
     m_CurrentVideo.starttime = DVD_NOPTS_VALUE;
     m_CurrentVideo.starttimePending = false;
     m_CurrentSubtitle.inited = false;
+    m_CurrentSubtitle2.inited = false;
     m_CurrentTeletext.inited = false;
     m_CurrentRadioRDS.inited  = false;
   }
@@ -5152,6 +5205,10 @@ void CVideoPlayer::FlushBuffers(const double pts,
   m_CurrentSubtitle.dts      = DVD_NOPTS_VALUE;
   m_CurrentSubtitle.startpts = startpts;
   m_CurrentSubtitle.packets = 0;
+
+  m_CurrentSubtitle2.dts = DVD_NOPTS_VALUE;
+  m_CurrentSubtitle2.startpts = startpts;
+  m_CurrentSubtitle2.packets = 0;
 
   m_CurrentTeletext.dts      = DVD_NOPTS_VALUE;
   m_CurrentTeletext.startpts = startpts;
@@ -7025,6 +7082,100 @@ void CVideoPlayer::SetSubtitle(int iStream)
   m_messenger.Put(std::make_shared<CDVDMsgPlayerSetSubtitleStream>(iStream));
   m_processInfo->GetVideoSettingsLocked().SetSubtitleStream(iStream);
   NotifySubtitleUpdate(SubtitleChange::FLAG_STREAMINFO_CHANGE);
+}
+
+void CVideoPlayer::SetSubtitle2(int iStream)
+{
+  m_messenger.Put(std::make_shared<CDVDMsgPlayerSetSubtitleStream2>(iStream));
+  m_processInfo->GetVideoSettingsLocked().SetSubtitleStream2(iStream);
+}
+
+void CVideoPlayer::SetSubtitleDual(bool enabled)
+{
+  m_messenger.Put(std::make_shared<CDVDMsgBool>(CDVDMsg::PLAYER_SET_SUBTITLEDUAL, enabled));
+  m_processInfo->GetVideoSettingsLocked().SetSubtitleDual(enabled);
+}
+
+bool CVideoPlayer::GetSubtitleDual() const
+{
+  return m_processInfo->GetVideoSettings().m_SubtitleDualOn;
+}
+
+int CVideoPlayer::GetSubtitle2()
+{
+  std::unique_lock lock(m_content.m_section);
+  if (m_content.m_subtitleIndex2 >= 0)
+    return m_content.m_subtitleIndex2;
+  return m_processInfo->GetVideoSettings().m_SubtitleStream2;
+}
+
+bool CVideoPlayer::IsTextSubtitleStream(int index) const
+{
+  std::unique_lock lock(m_content.m_section);
+  const SelectionStream& stream =
+      m_content.m_selectionStreams.Get(StreamType::SUBTITLE, index);
+  if (stream.type != StreamType::SUBTITLE)
+    return false;
+  return StreamUtils::IsTextSubtitle(stream.codecId, stream.source);
+}
+
+void CVideoPlayer::GetSubtitleCapabilities(std::vector<IPlayerSubtitleCaps>& caps) const
+{
+  caps.assign({IPlayerSubtitleCaps::SELECT_STREAM, IPlayerSubtitleCaps::EXTERNAL,
+               IPlayerSubtitleCaps::OFFSET, IPlayerSubtitleCaps::DUAL_STREAM});
+}
+
+bool CVideoPlayer::IsDualSubtitleActive() const
+{
+  const CVideoSettings& vs = m_processInfo->GetVideoSettings();
+  return vs.m_SubtitleDualOn && vs.m_SubtitleStream2 >= 0 &&
+         vs.m_SubtitleStream != vs.m_SubtitleStream2 && GetSubtitleVisible();
+}
+
+void CVideoPlayer::UpdateSubtitleLayers()
+{
+  if (IsDualSubtitleActive())
+  {
+    m_VideoPlayerSubtitle->SetSubtitleLayer(DVDOverlaySubtitleLayer::DUAL_PRIMARY);
+    m_VideoPlayerSubtitle2->SetSubtitleLayer(DVDOverlaySubtitleLayer::DUAL_SECONDARY);
+  }
+  else
+  {
+    m_VideoPlayerSubtitle->SetSubtitleLayer(DVDOverlaySubtitleLayer::DEFAULT);
+    m_VideoPlayerSubtitle2->SetSubtitleLayer(DVDOverlaySubtitleLayer::DEFAULT);
+  }
+}
+
+void CVideoPlayer::ReopenSecondarySubtitleStream()
+{
+  UpdateSubtitleLayers();
+
+  if (!IsDualSubtitleActive())
+  {
+    CloseStream(m_CurrentSubtitle2, false);
+    std::unique_lock lock(m_content.m_section);
+    m_content.m_subtitleIndex2 = -1;
+    return;
+  }
+
+  const CVideoSettings& vs = m_processInfo->GetVideoSettings();
+  const SelectionStream& st = m_SelectionStreams.Get(StreamType::SUBTITLE, vs.m_SubtitleStream2);
+  if (st.type != StreamType::SUBTITLE || !StreamUtils::IsTextSubtitle(st.codecId, st.source) ||
+      st.type_index == vs.m_SubtitleStream)
+  {
+    CloseStream(m_CurrentSubtitle2, false);
+    return;
+  }
+
+  if (!st.IsCurrent(m_CurrentSubtitle2) || m_CurrentSubtitle2.demuxDisabled)
+  {
+    CloseStream(m_CurrentSubtitle2, false);
+    if (OpenStream(m_CurrentSubtitle2, st.demuxerId, st.id, st.source))
+    {
+      std::unique_lock lock(m_content.m_section);
+      m_content.m_subtitleIndex2 = vs.m_SubtitleStream2;
+    }
+  }
 }
 
 int CVideoPlayer::GetSubtitleCount() const

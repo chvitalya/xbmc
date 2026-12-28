@@ -30,6 +30,13 @@ enum class DVDOverlayStereoView
   RIGHT,
 };
 
+enum class DVDOverlaySubtitleLayer
+{
+  DEFAULT = 0,
+  DUAL_PRIMARY,
+  DUAL_SECONDARY,
+};
+
 class CDVDOverlay : public std::enable_shared_from_this<CDVDOverlay>
 {
 public:
@@ -47,6 +54,7 @@ public:
     m_setForcedMargins = false;
     m_discMenu = false;
     m_stereoView = DVDOverlayStereoView::BOTH;
+    m_subtitleLayer = DVDOverlaySubtitleLayer::DEFAULT;
   }
 
   CDVDOverlay(const CDVDOverlay& src) : std::enable_shared_from_this<CDVDOverlay>(src)
@@ -62,6 +70,7 @@ public:
     m_setForcedMargins = src.m_setForcedMargins;
     m_discMenu = src.m_discMenu;
     m_stereoView = src.m_stereoView;
+    m_subtitleLayer = src.m_subtitleLayer;
   }
 
   virtual ~CDVDOverlay() = default;
@@ -126,6 +135,10 @@ public:
    */
   bool IsDiscMenu() const { return m_discMenu; }
 
+  void SetSubtitleLayer(DVDOverlaySubtitleLayer layer) { m_subtitleLayer = layer; }
+
+  DVDOverlaySubtitleLayer GetSubtitleLayer() const { return m_subtitleLayer; }
+
   double iPTSStartTime;
   double iPTSStopTime;
   bool bForced; // display, no matter what
@@ -139,6 +152,7 @@ protected:
   bool m_overlayContainerFlushable;
   bool m_setForcedMargins;
   bool m_discMenu;
+  DVDOverlaySubtitleLayer m_subtitleLayer;
 };
 
 using VecOverlays = std::vector<std::shared_ptr<CDVDOverlay>>;

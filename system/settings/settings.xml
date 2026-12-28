@@ -768,6 +768,16 @@
           <default>FFFFFFFF</default> <!-- White -->
           <control type="colorbutton" />
         </setting>
+        <setting id="subtitles.dual.primarycolor" type="string" label="40875" help="40877">
+          <level>2</level>
+          <default>FFFFFFFF</default>
+          <control type="colorbutton" />
+        </setting>
+        <setting id="subtitles.dual.secondarycolor" type="string" label="40876" help="40878">
+          <level>2</level>
+          <default>FFFFCC00</default>
+          <control type="colorbutton" />
+        </setting>
         <setting id="subtitles.opacity" type="integer" label="752" help="36295">
           <level>2</level>
           <default>100</default>
