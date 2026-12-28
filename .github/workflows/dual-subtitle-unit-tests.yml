@@ -1,0 +1,66 @@
+name: Dual subtitle unit tests
+
+on:
+  push:
+    branches:
+      - 'cursor/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dual-subtitle-unit-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt update
+          sudo apt install -y debhelper autoconf automake autopoint bison gettext autotools-dev cmake curl \
+            default-jre doxygen gawk gcc gdc gperf libasound2-dev libass-dev libavahi-client-dev \
+            libavahi-common-dev libbluetooth-dev libbluray-dev libbz2-dev libcdio-dev libcrossguid-dev \
+            libcurl4-openssl-dev libcwiid-dev libdbus-1-dev libdrm-dev libegl1-mesa-dev libenca-dev \
+            libexiv2-dev libflac-dev libfmt-dev libfontconfig-dev libfreetype6-dev libfribidi-dev \
+            libfstrcmp-dev libgcrypt-dev libgif-dev libgles2-mesa-dev libgl1-mesa-dev libglu1-mesa-dev \
+            libgnutls28-dev libgpg-error-dev libgtest-dev libiso9660-dev libjpeg-dev liblcms2-dev \
+            libltdl-dev liblzo2-dev libmicrohttpd-dev libmysqlclient-dev libnfs-dev libogg-dev \
+            libpcre2-dev libplist-dev libpng-dev libpulse-dev libshairplay-dev libsmbclient-dev \
+            libspdlog-dev libsqlite3-dev libssl-dev libtag1-dev libtiff5-dev libtinyxml-dev \
+            libtinyxml2-dev libtool libudev-dev libunistring-dev libva-dev libvdpau-dev libvorbis-dev \
+            libxmu-dev libxrandr-dev libxt-dev lsb-release meson nasm ninja-build nlohmann-json3-dev \
+            python3-dev python3-pil python3-pip unzip uuid-dev zip zlib1g-dev
+          sudo apt install -y libcec-dev libfmt-dev liblirc-dev libflatbuffers-dev libglew-dev \
+            libwayland-dev libxkbcommon-dev waylandpp-dev wayland-protocols libgbm-dev libinput-dev \
+            doxygen libcap-dev libsndio-dev libmariadbd-dev libdisplay-info-dev
+
+      - name: Install SWIG
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fL -o swig.tar.gz https://mirrors.kodi.tv/build-deps/sources/swig-4.5.0.tar.gz
+          echo "fef7c3db99d2894064ac8cded989dc574fc15b8a497db6239e278e326616c905df8c2d2a28848f6e0874c1732af958772d504da84c5f068b719a4d192a472e96  swig.tar.gz" | sha512sum -c -
+          mkdir swig-src
+          tar -xf swig.tar.gz -C swig-src --strip-components=1
+          cmake -S swig-src -B swig-build
+          cmake --build swig-build -j$(nproc)
+          sudo cmake --install swig-build
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DAPP_RENDER_SYSTEM=gl \
+            -DENABLE_INTERNAL_FFMPEG=ON
+
+      - name: Build kodi-test
+        run: cmake --build build --target kodi-test -j$(nproc)
+
+      - name: Run dual-subtitle related unit tests
+        run: |
+          build/kodi-test --gtest_filter=TestStreamUtils.IsTextSubtitle:TestStreamUtils.CanPairDualTextSubtitles:TestDVDOverlayContainer.SubtitleLayers*
