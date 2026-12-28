@@ -938,7 +938,7 @@ void CApplicationPlayer::SetSubtitle(int iStream)
 
 int CApplicationPlayer::GetSubtitle2()
 {
-  const std::shared_ptr<IPlayer> player = GetInternal();
+  std::shared_ptr<IPlayer> player = GetInternal();
   if (!player)
     return -1;
   return player->GetSubtitle2();
@@ -946,27 +946,27 @@ int CApplicationPlayer::GetSubtitle2()
 
 void CApplicationPlayer::SetSubtitle2(int iStream)
 {
-  const std::shared_ptr<IPlayer> player = GetInternal();
+  std::shared_ptr<IPlayer> player = GetInternal();
   if (player)
     player->SetSubtitle2(iStream);
 }
 
 bool CApplicationPlayer::GetSubtitleDual() const
 {
-  const std::shared_ptr<IPlayer> player = GetInternal();
+  const std::shared_ptr<const IPlayer> player = GetInternal();
   return player && player->GetSubtitleDual();
 }
 
 void CApplicationPlayer::SetSubtitleDual(bool enabled)
 {
-  const std::shared_ptr<IPlayer> player = GetInternal();
+  std::shared_ptr<IPlayer> player = GetInternal();
   if (player)
     player->SetSubtitleDual(enabled);
 }
 
 bool CApplicationPlayer::IsTextSubtitleStream(int index) const
 {
-  const std::shared_ptr<IPlayer> player = GetInternal();
+  const std::shared_ptr<const IPlayer> player = GetInternal();
   if (!player)
     return false;
   return player->IsTextSubtitleStream(index);
