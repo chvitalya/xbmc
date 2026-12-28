@@ -878,6 +878,34 @@ TEST(TestDVDOverlayContainer, DiscMenusHaveIndependentLifetimes)
   }
 }
 
+TEST(TestDVDOverlayContainer, SubtitleLayersClearAndFlushIndependently)
+{
+  CDVDOverlayContainer container;
+  auto primary = std::make_shared<CDVDOverlay>(DVDOVERLAY_TYPE_TEXT);
+  primary->SetSubtitleLayer(DVDOverlaySubtitleLayer::DUAL_PRIMARY);
+  primary->iPTSStartTime = 1000;
+  primary->iPTSStopTime = 5000;
+
+  auto secondary = std::make_shared<CDVDOverlay>(DVDOVERLAY_TYPE_TEXT);
+  secondary->SetSubtitleLayer(DVDOverlaySubtitleLayer::DUAL_SECONDARY);
+  secondary->iPTSStartTime = 2000;
+  secondary->iPTSStopTime = 6000;
+
+  container.ProcessAndAddOverlayIfValid(primary);
+  container.ProcessAndAddOverlayIfValid(secondary);
+  EXPECT_EQ(primary->iPTSStopTime, 5000.0);
+
+  container.ClearSubtitles(DVDOverlaySubtitleLayer::DUAL_SECONDARY);
+  EXPECT_EQ(container.GetSubtitleSize(DVDOverlaySubtitleLayer::DUAL_PRIMARY), 1u);
+  EXPECT_EQ(container.GetSubtitleSize(DVDOverlaySubtitleLayer::DUAL_SECONDARY), 0u);
+
+  secondary->SetOverlayContainerFlushable(true);
+  container.ProcessAndAddOverlayIfValid(secondary);
+  container.FlushSubtitles(DVDOverlaySubtitleLayer::DUAL_PRIMARY);
+  EXPECT_EQ(container.GetSubtitleSize(DVDOverlaySubtitleLayer::DUAL_PRIMARY), 0u);
+  EXPECT_EQ(container.GetSubtitleSize(DVDOverlaySubtitleLayer::DUAL_SECONDARY), 1u);
+}
+
 namespace
 {
 //! A disc played through its menu, which played \p title as its main title and was left before
