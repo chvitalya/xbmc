@@ -10,6 +10,7 @@
 
 #include "cores/VideoPlayer/DVDDemuxers/DVDDemux.h"
 #include "ServiceBroker.h"
+#include "utils/StringUtils.h"
 #include "language/Language.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
@@ -438,11 +439,18 @@ bool StreamUtils::IsCodecSupportForcedOverlay(int codecId)
          codecId == AV_CODEC_ID_DVB_SUBTITLE;
 }
 
-bool StreamUtils::IsTextSubtitle(int codecId, int source)
+bool StreamUtils::IsTextSubtitle(int codecId, int source, const std::string& codecName)
 {
   if (STREAM_SOURCE_MASK(source) == STREAM_SOURCE_TEXT)
     return true;
   if (codecId != AV_CODEC_ID_NONE)
     return !IsCodecSupportForcedOverlay(codecId);
+  if (!codecName.empty())
+  {
+    const std::string lower = StringUtils::ToLower(codecName);
+    if (lower.find("pgs") != std::string::npos || lower.find("dvd_subtitle") != std::string::npos ||
+        lower.find("dvb") != std::string::npos || lower.find("vobsub") != std::string::npos)
+      return false;
+  }
   return true;
 }

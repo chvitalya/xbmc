@@ -532,6 +532,10 @@ protected:
   void ReopenSubtitleStream(const SelectionStream& stream);
   void ReopenSecondarySubtitleStream();
   void UpdateSubtitleLayers();
+  void FlushSubtitlePlayers();
+  void ClearDualSubtitleOverlays();
+  void ResyncSubtitleDemuxAfterStreamChange();
+  bool IsDualSubtitleConfigured() const;
   bool IsDualSubtitleActive() const;
   bool RereadSubtitleData();
 

@@ -717,6 +717,8 @@ void MakeVideoSettingsDefault(const std::function<void(CVideoSettings&)>& forget
   defaults.m_isDefaultVideoSettings = true;
   defaults.m_AudioStream = -1;
   defaults.m_SubtitleStream = -1;
+  defaults.m_SubtitleDualOn = false;
+  defaults.m_SubtitleStream2 = -1;
   if (forget)
     forget(defaults);
   CServiceBroker::GetSettingsComponent()->GetSettings()->Save();

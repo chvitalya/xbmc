@@ -6,8 +6,14 @@
  *  See LICENSES/README.md for more information.
  */
 
+#include "cores/VideoPlayer/DVDDemuxers/DVDDemux.h"
 #include "language/LanguageTag.h"
 #include "utils/StreamUtils.h"
+
+extern "C"
+{
+#include <libavcodec/avcodec.h>
+}
 
 #include <string>
 #include <utility>
@@ -447,4 +453,13 @@ TEST(TestStreamUtils, NormalizeAudioCodecName)
   EXPECT_EQ("dts", StreamUtils::NormalizeAudioCodecName("dts"));
   EXPECT_EQ("ac3", StreamUtils::NormalizeAudioCodecName("ac3"));
   EXPECT_EQ("", StreamUtils::NormalizeAudioCodecName(""));
+}
+
+TEST(TestStreamUtils, IsTextSubtitle)
+{
+  EXPECT_TRUE(StreamUtils::IsTextSubtitle(AV_CODEC_ID_NONE, STREAM_SOURCE_TEXT));
+  EXPECT_TRUE(StreamUtils::IsTextSubtitle(AV_CODEC_ID_SUBRIP, STREAM_SOURCE_DEMUX));
+  EXPECT_FALSE(StreamUtils::IsTextSubtitle(AV_CODEC_ID_HDMV_PGS_SUBTITLE, STREAM_SOURCE_DEMUX));
+  EXPECT_FALSE(StreamUtils::IsTextSubtitle(AV_CODEC_ID_NONE, STREAM_SOURCE_DEMUX, "hdmv_pgs_subtitle"));
+  EXPECT_TRUE(StreamUtils::IsTextSubtitle(AV_CODEC_ID_NONE, STREAM_SOURCE_DEMUX, "subrip"));
 }

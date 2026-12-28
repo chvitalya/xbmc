@@ -162,5 +162,5 @@ public:
    * \param codecId FFmpeg codec id, or AV_CODEC_ID_NONE if unknown
    * \param source STREAM_SOURCE_* mask value for the stream source
    */
-  static bool IsTextSubtitle(int codecId, int source);
+  static bool IsTextSubtitle(int codecId, int source, const std::string& codecName = {});
 };

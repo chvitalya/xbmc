@@ -139,6 +139,7 @@ void CGUIDialogSubtitleSettings::OnSettingChanged(const std::shared_ptr<const CS
       }
     }
     appPlayer->SetSubtitleDual(m_subtitleDual);
+    SetupView();
   }
   else if (settingId == SETTING_SUBTITLE_STREAM2)
   {
@@ -354,7 +355,8 @@ void CGUIDialogSubtitleSettings::InitializeSettings()
 
   m_subtitleDual = appPlayer->GetSubtitleDual();
 
-  if (SupportsSubtitleFeature(IPlayerSubtitleCaps::DUAL_STREAM))
+  if (SupportsSubtitleFeature(IPlayerSubtitleCaps::DUAL_STREAM) &&
+      SupportsSubtitleFeature(IPlayerSubtitleCaps::SELECT_STREAM))
     AddToggle(groupSubtitles, SETTING_SUBTITLE_DUAL, 40872, SettingLevel::Basic, m_subtitleDual);
 
   // subtitle stream setting
