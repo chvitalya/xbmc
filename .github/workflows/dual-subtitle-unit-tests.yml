@@ -56,7 +56,8 @@ jobs:
           cmake -S . -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=Debug \
             -DAPP_RENDER_SYSTEM=gl \
-            -DENABLE_INTERNAL_FFMPEG=ON
+            -DENABLE_INTERNAL_FFMPEG=ON \
+            -DENABLE_CEC=OFF
 
       - name: Build kodi-test
         run: cmake --build build --target kodi-test -j$(nproc)
