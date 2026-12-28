@@ -510,7 +510,7 @@ void CGUIDialogSubtitleSettings::SubtitleStreamsTextOptionFiller(
   const std::vector<SubtitleStreamInfoExt> streams =
       CVideoStreamSelect::GetSubtitleStreams(appPlayer.get());
   const int streamCount = static_cast<int>(streams.size());
-  const int primaryStream = appPlayer->GetSubtitle();
+  const int primaryStream = appPlayer->GetVideoSettings().m_SubtitleStream;
   const bool excludePrimary = setting && setting->GetId() == SETTING_SUBTITLE_STREAM2;
 
   for (int i = 0; i < streamCount; ++i)
